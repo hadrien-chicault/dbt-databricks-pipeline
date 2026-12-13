@@ -1,0 +1,8 @@
+name: analyttics
+
+profile: databricks
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
