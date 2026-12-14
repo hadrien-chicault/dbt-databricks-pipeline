@@ -5,11 +5,14 @@ models:
       re-scrapes update in place, new jobs insert.
     config:
       meta:
-        owner: luke
+        owner: hadrien
         tier: gold
     columns:
       - name: job_id
-        description: Posting id from the scraper; the grain and the merge key.
+        description: Primary Key :Posting id from the scraper; the grain and the merge key.
+        data_tests:
+         #- unique
+         - not_null
       - name: job_title
         description: Title as posted.
       - name: search_term
@@ -18,6 +21,11 @@ models:
           under a different search carries its most recent term.
       - name: company_name
         description: Employer, trimmed upstream; natural key into dim_company.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_name
       - name: job_location
         description: Location text as posted.
       - name: source_platform
@@ -56,7 +64,10 @@ models:
     description: One row per company, aggregated from fct_job_postings.
     columns:
       - name: company_name
-        description: Natural key; trimmed upstream in staging.
+        description: Natural and primary key; trimmed upstream in staging.
+        data_tests:
+        - unique
+        - not_null
       - name: total_job_postings
         description: Jobs posted by the company (fct is one row per job, so count(*) counts jobs).
       - name: avg_salary_year
@@ -69,7 +80,10 @@ models:
     description: One row per skill; the seed provides the taxonomy, the data provides the counts.
     columns:
       - name: skill_id
-        description: Skill key from the seed.
+        description: primary key Skill key from the seed.
+        data_tests:
+        - unique
+        - not_null
       - name: display_name
         description: Human-readable skill name.
       - name: category
@@ -89,7 +103,17 @@ models:
     columns:
       - name: job_id
         description: Job carrying the skill; every value exists in fct_job_postings.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fct_job_postings')
+                field: job_id
       - name: skill_id
         description: Skill observed on the job; every value exists in dim_skill.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_skill')
+                field: skill_id
       - name: skill_keyword
         description: Raw skill keyword, trimmed upstream.
