@@ -30,6 +30,16 @@ cleaned AS(
         search_date,
         search_term,
         search_location,
+        {{ parse_salary('min')}} AS  salary_min,
+        {{ parse_salary('max') }} AS  salary_max,
+        ({{ parse_salary('min')}} + {{ parse_salary('max') }}) / 2 AS salary_average,
+        -- pay period, read off the end of the text: 'a year', 'an hour'
+        NULLIF(REGEXP_EXTRACT(job_salary, 'an? (year|hour|month|day|week)$', 1), '') AS salary_period,
+        -- currency marker; a salaried row with no marker is stamped USD on purpose
+        CASE
+            WHEN job_salary IS NOT NULL
+            THEN COALESCE(NULLIF(TRIM(REGEXP_EXTRACT(job_salary, '^([^0-9]+)', 1)), ''), 'USD')
+        END AS salary_currency,
         {% for keyword in extension_keywords -%}
         ARRAY_CONTAINS(
             job_extensions,
