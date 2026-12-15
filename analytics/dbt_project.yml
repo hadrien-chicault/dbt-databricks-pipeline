@@ -13,8 +13,8 @@ models:
       columns: true
     staging:
       +materialized: view
-      +schema: staging 
-    intermediate: 
+      +schema: staging
+    intermediate:
       +materialized: view
       +schema: intermediate
     marts:
@@ -26,3 +26,5 @@ seeds:
     +persist_docs:
       relation: true
       columns: true
+flags:
+  require_generic_test_arguments_property: true
