@@ -11,7 +11,7 @@ models:
       - name: job_id
         description: Primary Key :Posting id from the scraper; the grain and the merge key.
         data_tests:
-         #- unique
+         - unique
          - not_null
       - name: job_title
         description: Title as posted.
@@ -104,13 +104,15 @@ models:
       - name: job_id
         description: Job carrying the skill; every value exists in fct_job_postings.
         data_tests:
+          - not_null
           - relationships:
-              arguments:
+              arguments: 
                 to: ref('fct_job_postings')
                 field: job_id
       - name: skill_id
         description: Skill observed on the job; every value exists in dim_skill.
         data_tests:
+          - not_null
           - relationships:
               arguments:
                 to: ref('dim_skill')

@@ -41,7 +41,6 @@ cleaned AS (
         search_date,
         search_time AS searched_at,
         search_location,
-
         -- posting attributes
         job_title,
         TRIM(company_name) AS company_name,
