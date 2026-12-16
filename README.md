@@ -1,66 +1,74 @@
 # dbt Databricks Pipeline
 
-<p align="center">
-  <strong>A Python and dbt project for building analytics pipelines on Databricks.</strong>
-</p>
+A version-controlled analytics engineering project built with **dbt**, **Databricks**, and **Python**. The project structures SQL transformations into reusable modeling layers and uses **Databricks Workflows** to orchestrate pipeline execution.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.14%2B-3776AB?logo=python&logoColor=white" alt="Python 3.14+"/>
-  <img src="https://img.shields.io/badge/dbt-2.0%2B-FF694B?logo=dbt&logoColor=white" alt="dbt"/>
-  <img src="https://img.shields.io/badge/Databricks-Lakehouse-FF3621?logo=databricks&logoColor=white" alt="Databricks"/>
-  <img src="https://img.shields.io/badge/Package%20Manager-uv-DE5FE9" alt="uv"/>
-</p>
+[![dbt](https://img.shields.io/badge/dbt-transformations-orange)](https://www.getdbt.com/)
+[![Databricks](https://img.shields.io/badge/Platform-Databricks-red)](https://www.databricks.com/)
+[![Python](https://img.shields.io/badge/Python-3.14%2B-blue)](https://www.python.org/)
+[![uv](https://img.shields.io/badge/dependencies-uv-purple)](https://docs.astral.sh/uv/)
 
 ---
 
-## Overview
+## Project overview
 
-**dbt Databricks Pipeline** is a project combining Python and dbt to structure and manage analytical data transformations on Databricks.
+This repository contains the code and configuration for an analytics pipeline running on Databricks.
 
-The repository contains two main components:
+It brings together:
 
-- **Python package:** A Python application managed with `uv`, providing the foundation for pipeline-related tooling.
-- **Analytics project:** A dbt project designed to organize SQL transformations into distinct modeling layers.
+- **dbt** for SQL-based data transformations, modular models, documentation, and data tests.
+- **Databricks** as the lakehouse platform on which the transformations run.
+- **Databricks Workflows** to orchestrate pipeline execution.
+- **Python and uv** for the project environment and dependency management.
+- **GitHub** for source control and versioning.
 
-The dbt project follows a layered approach, separating staging, intermediate transformations and analytical marts.
+The dbt project is organized into three main modeling layers: `staging`, `intermediate`, and `marts`. This separation makes transformations easier to understand, maintain, test, and extend.
 
 ## Architecture
 
-The analytics project is organized into three logical transformation layers:
+The high-level flow is:
 
 ```mermaid
 flowchart TD
-    A["Databricks Data Sources"] --> B["Staging Layer"]
-    B --> C["Intermediate Layer"]
-    C --> D["Marts Layer"]
+    A["Source data available in Databricks"] --> B["Databricks Workflows"]
+    B --> C["dbt execution"]
+    C --> D["Staging"]
+    D --> E["Intermediate"]
+    E --> F["Marts"]
+    F --> G["Analytics-ready datasets"]
 
-    B --> E["Cleaned and Standardized Data"]
-    C --> F["Business Transformations"]
-    D --> G["Analytics-Ready Tables"]
+    H["GitHub repository"] -. "Versioned dbt code" .-> C
+    C --> I["dbt tests and documentation"]
 ```
 
-### Data modeling layers
+Databricks Workflows orchestrates the execution of the dbt pipeline. dbt manages the dependencies between models and applies the transformations in the appropriate order.
 
-| Layer | Materialization | Schema configuration | Purpose |
+### dbt modeling layers
+
+| Layer | Materialization | Schema | Purpose |
 |---|---|---|---|
-| Staging | View | staging | Standardize and prepare source data |
-| Intermediate | View | intermediate | Organize reusable business transformations |
-| Marts | Table | marts | Provide analytics-ready datasets |
-| Seeds | Table (dbt default) | seeds | Load static CSV datasets |
+| Staging | View | `staging` | Clean, standardize, and prepare source data. |
+| Intermediate | View | `intermediate` | Build reusable business transformations. |
+| Marts | Table | `marts` | Publish datasets designed for analytics and downstream consumption. |
+| Seeds | Table (dbt default) | `seeds` | Load static CSV datasets into the project. |
 
-The dbt configuration also enables persistence of model and column documentation in Databricks.
+The project is configured to persist model and column descriptions in Databricks (`persist_docs`).
 
-## Technology Stack
+> **Note:** The final physical schema names depend on the selected dbt target schema and dbt's schema-generation behavior. For example, a target schema named `dev` may produce `dev_staging`, `dev_intermediate`, `dev_marts`, and `dev_seeds`.
 
-| Technology | Purpose |
-|---|---|
-| Python 3.14+ | Application runtime |
-| dbt | SQL transformation framework |
-| Databricks | Lakehouse and data processing platform |
-| uv | Python dependency and project management |
-| SQL / Jinja | Data transformation and dbt templating |
+## Orchestration with Databricks
 
-## Repository Structure
+The pipeline is orchestrated from the Databricks workspace using **Databricks Workflows**.
+
+This separates responsibilities:
+
+- **GitHub** stores and versions the project code.
+- **Databricks Repos / Git folders** make the repository available in the workspace.
+- **dbt** defines the transformation logic and model dependencies.
+- **Databricks Workflows** coordinates pipeline execution.
+
+The workflow can be used to run the dbt project as part of a repeatable process. The exact job tasks, schedule, compute configuration, and alerting depend on the Databricks workspace configuration.
+
+## Repository structure
 
 ```text
 dbt-databricks-pipeline/
@@ -71,11 +79,15 @@ dbt-databricks-pipeline/
 │   │   ├── staging/
 │   │   ├── intermediate/
 │   │   └── marts/
+│   ├── seeds/
+│   └── ...
+│
+├── scripts/
 │   └── ...
 │
 ├── src/
 │   └── dbt_databricks_pipeline/
-│       └── __init__.py
+│       └── ...
 │
 ├── .gitignore
 ├── .python-version
@@ -84,30 +96,51 @@ dbt-databricks-pipeline/
 └── README.md
 ```
 
-## Prerequisites
+| Path | Description |
+|---|---|
+| `analytics/` | dbt project: project configuration, models, seeds, and related resources. |
+| `analytics/models/staging/` | Source-oriented preparation and standardization models. |
+| `analytics/models/intermediate/` | Reusable transformation logic. |
+| `analytics/models/marts/` | Final analytical models. |
+| `scripts/` | Project scripts and supporting utilities. |
+| `src/dbt_databricks_pipeline/` | Python package source code. |
+| `pyproject.toml` | Python project metadata and dependencies. |
+| `uv.lock` | Locked Python dependency versions. |
 
-Before getting started, make sure you have:
+## Technology stack
 
-- Python 3.14 or later.
-- [uv](https://docs.astral.sh/uv/) installed.
+| Technology | Role |
+|---|---|
+| [Databricks](https://docs.databricks.com/) | Lakehouse platform and execution environment. |
+| [Databricks Workflows](https://docs.databricks.com/aws/en/jobs/) | Pipeline orchestration. |
+| [dbt](https://docs.getdbt.com/) | SQL transformation framework and data testing. |
+| [dbt-databricks](https://docs.getdbt.com/docs/core/connect-data-platform/databricks-setup) | dbt adapter for Databricks connectivity. |
+| [Python](https://www.python.org/) | Project runtime and supporting code. |
+| [uv](https://docs.astral.sh/uv/) | Python dependency and environment management. |
+| SQL / Jinja | Data transformations and dbt templating. |
+| Git / GitHub | Source control and collaboration. |
+
+## Getting started
+
+### Prerequisites
+
+Before running the project locally, make sure you have:
+
+- Python **3.14 or later**.
+- [`uv`](https://docs.astral.sh/uv/) installed.
 - Access to a Databricks workspace.
-- A Databricks SQL Warehouse or compatible compute resource.
-- A dbt Databricks adapter compatible with the installed dbt version.
-- Valid Databricks credentials.
-
-## Getting Started
+- A Databricks SQL Warehouse or another compute resource supported by your dbt setup.
+- A compatible dbt installation and the `dbt-databricks` adapter.
+- Databricks connection credentials and the required permissions.
 
 ### 1. Clone the repository
 
 ```bash
 git clone https://github.com/hadrien-chicault/dbt-databricks-pipeline.git
-
 cd dbt-databricks-pipeline
 ```
 
-### 2. Install dependencies
-
-Synchronize the project environment using uv:
+### 2. Set up the Python environment
 
 ```bash
 uv sync
@@ -115,39 +148,23 @@ uv sync
 
 This installs the dependencies declared in `pyproject.toml` and uses `uv.lock` to keep the environment reproducible.
 
-Install dbt project dependencies:
-
-```bash
-uv run dbt deps --project-dir analytics
-```
-
-**Important:** Verify that the Databricks adapter is installed and compatible with the selected dbt engine. The current lockfile does not list `dbt-databricks` as a dependency.
+Make sure the `dbt-databricks` adapter is available in the environment and compatible with the dbt version you use. The project dependency list should be checked and updated if the adapter is not installed through your current environment setup.
 
 ### 3. Configure Databricks connectivity
 
-The dbt project uses the `databricks` profile, as defined in `analytics/dbt_project.yml`.
+The dbt project uses the `databricks` profile.
 
-Create a dbt profile in:
+Create or update the dbt profile file:
 
 ```text
 ~/.dbt/profiles.yml
 ```
 
-Configure the connection according to your Databricks environment.
-
-The required connection information typically includes:
-
-- Workspace hostname.
-- SQL Warehouse HTTP path.
-- Authentication credentials.
-- Target catalog and schema.
-
-Example profile structure (adapt the values to your Databricks workspace):
+Example profile (adapt it to your workspace and authentication method):
 
 ```yaml
 databricks:
   target: dev
-
   outputs:
     dev:
       type: databricks
@@ -159,7 +176,7 @@ databricks:
       threads: 4
 ```
 
-Set the required environment variables:
+Set the corresponding environment variables:
 
 ```bash
 export DATABRICKS_HOST="your-workspace-host"
@@ -167,80 +184,64 @@ export DATABRICKS_HTTP_PATH="your-sql-warehouse-http-path"
 export DATABRICKS_TOKEN="your-access-token"
 ```
 
-**Security:** Never commit access tokens, passwords or other sensitive credentials to the repository. Prefer environment variables or a dedicated secrets manager.
+**Security:** Never commit tokens, passwords, or other credentials to Git. Use environment variables or a secrets manager.
 
-### 4. Validate the dbt configuration
-
-Once the adapter and Databricks profile are configured, validate the connection:
-
-```bash
-uv run dbt debug --project-dir analytics
-```
-
-### 5. Run the dbt pipeline
-
-Install dbt project dependencies:
+### 4. Install dbt package dependencies
 
 ```bash
 uv run dbt deps --project-dir analytics
 ```
 
-Execute the transformations and tests:
+### 5. Check the connection
+
+```bash
+uv run dbt debug --project-dir analytics
+```
+
+### 6. Build the pipeline
 
 ```bash
 uv run dbt build --project-dir analytics
 ```
 
-Additional useful commands:
+`dbt build` builds selected resources in dependency order and runs applicable tests.
+
+## Useful dbt commands
+
+Run these commands from the repository root:
+
+| Command | Description |
+|---|---|
+| `uv run dbt debug --project-dir analytics` | Check the dbt configuration and connection. |
+| `uv run dbt deps --project-dir analytics` | Install dbt package dependencies. |
+| `uv run dbt compile --project-dir analytics` | Compile the project without executing models. |
+| `uv run dbt run --project-dir analytics` | Execute models. |
+| `uv run dbt test --project-dir analytics` | Run configured data tests. |
+| `uv run dbt build --project-dir analytics` | Build selected resources and run applicable tests. |
+| `uv run dbt docs generate --project-dir analytics` | Generate dbt documentation artifacts. |
+| `uv run dbt clean --project-dir analytics` | Remove configured local dbt build directories. |
+
+To run or inspect a specific model:
 
 ```bash
-# Execute models
-uv run dbt run --project-dir analytics
+uv run dbt run --project-dir analytics --select in_demand_skills
 
-# Run data quality tests
-uv run dbt test --project-dir analytics
-
-# Compile SQL without executing models
-uv run dbt compile --project-dir analytics
-
-# Generate project documentation
-uv run dbt docs generate --project-dir analytics
+uv run dbt show --project-dir analytics --select in_demand_skills --limit 100
 ```
 
-### 6. Inspect model results
+Replace `in_demand_skills` with the name of a model available in the project.
 
-Display the results of a specific model:
+## dbt configuration
 
-```bash
-uv run dbt show --project-dir analytics --select in_demand_skills
-```
-
-Limit the number of returned rows:
-
-```bash
-uv run dbt show --project-dir analytics \
-  --select in_demand_skills --limit 100
-```
-
-## dbt Configuration
-
-The dbt project configuration is located in:
+The main dbt configuration is located in:
 
 ```text
 analytics/dbt_project.yml
 ```
 
-Current configuration:
+The project configures the modeling layers as follows:
 
 ```yaml
-name: analytics
-
-profile: databricks
-
-clean-targets:
-  - "target"
-  - "dbt_packages"
-
 models:
   analytics:
     +persist_docs:
@@ -267,34 +268,22 @@ seeds:
       columns: true
 ```
 
-### Schema organization
+This configuration keeps the transformation layers logically separated and persists model and column documentation in the target platform.
 
-The project uses different schema configurations for each modeling layer.
+## Data quality and testing
 
-The final physical schema names depend on the target schema and dbt's schema generation logic.
+dbt supports data tests that help validate the quality and consistency of analytical models.
 
-For example, with a development target schema named `dev`, the default naming convention can generate:
+Common examples include:
 
-| Layer | Target schema | Generated schema |
-|---|---|---|
-| Staging | dev | dev_staging |
-| Intermediate | dev | dev_intermediate |
-| Marts | dev | dev_marts |
-| Seeds | dev | dev_seeds |
+| Test | Purpose |
+|---|---|
+| `unique` | Checks that values are unique. |
+| `not_null` | Checks that values are not null. |
+| `relationships` | Checks referential integrity between models. |
+| `accepted_values` | Checks that values belong to an expected set. |
 
-This allows the different transformation layers to remain logically separated.
-
-## Data Quality and Testing
-
-Data quality is an important part of the analytics pipeline.
-
-dbt provides built-in data tests to validate model constraints and relationships.
-
-### Primary Keys (PK)
-
-A primary key should contain unique and non-null values.
-
-Example:
+Example YAML configuration:
 
 ```yaml
 models:
@@ -306,11 +295,7 @@ models:
           - not_null
 ```
 
-### Foreign Keys (FK)
-
-A foreign key should reference an existing record in the parent model.
-
-Example:
+Example relationship test:
 
 ```yaml
 models:
@@ -325,127 +310,76 @@ models:
                 field: customer_id
 ```
 
-### Available data tests
-
-| Test | Description |
-|---|---|
-| `unique` | Checks that values are unique |
-| `not_null` | Checks that values are not null |
-| `relationships` | Checks referential integrity |
-| `accepted_values` | Checks allowed values |
-
-**Note:** These examples illustrate how to configure tests. They do not imply that these tests are already implemented across the repository.
-
-dbt tests validate data integrity when executed. They do not automatically enforce physical SQL constraints on every INSERT or UPDATE.
-
-Run the tests with:
+Run the configured tests with:
 
 ```bash
 uv run dbt test --project-dir analytics
 ```
 
-Or build the models and execute their associated tests:
+Or build models and run their associated tests:
 
 ```bash
 uv run dbt build --project-dir analytics
 ```
 
-## Python Application
+These examples illustrate available dbt test configurations; they should not be interpreted as confirmation that every test is already implemented across the project.
 
-The repository also exposes a Python command-line entry point:
+## Documentation
+
+The project enables persistence of model and column descriptions in Databricks through `persist_docs`.
+
+Generate dbt documentation artifacts with:
+
+```bash
+uv run dbt docs generate --project-dir analytics
+```
+
+For useful documentation, add descriptions to models and columns in the relevant YAML files.
+
+## Development workflow
+
+A typical development cycle is:
+
+1. Update or create staging models.
+2. Add reusable transformations in the intermediate layer.
+3. Build or update analytical marts.
+4. Document models and columns.
+5. Add relevant data tests.
+6. Validate the dbt configuration and SQL compilation.
+7. Run the tests and build the project.
+8. Commit and push the changes to GitHub.
+9. Pull the updated repository into the Databricks workspace when needed.
+10. Execute and monitor the pipeline through Databricks Workflows.
+
+## Python package
+
+The repository also defines a Python command-line entry point:
 
 ```bash
 uv run dbt-databricks-pipeline
 ```
 
-The current entry point is a minimal placeholder intended as a starting point for future Python functionality.
-
-## Development
-
-### Install development dependencies
-
-```bash
-uv sync
-```
-
-### Run the Python application
-
-```bash
-uv run dbt-databricks-pipeline
-```
-
-### Update dependencies
-
-```bash
-uv lock --upgrade
-```
-
-### Clean local dbt artifacts
-
-```bash
-uv run dbt clean --project-dir analytics
-```
-
-This command removes configured local build directories such as `target/` and `dbt_packages/`. It does not delete database tables, views or schemas.
-
-## Development Workflow
-
-Recommended workflow:
-
-1. Develop or update staging models.
-2. Implement reusable business transformations in intermediate models.
-3. Build analytical marts.
-4. Add model and column documentation.
-5. Define primary key and foreign key tests.
-6. Validate SQL transformations.
-7. Execute dbt tests.
-8. Build and review the pipeline.
-
-Useful commands:
-
-```bash
-# Validate connection
-uv run dbt debug --project-dir analytics
-
-# Compile SQL
-uv run dbt compile --project-dir analytics
-
-# Execute a specific model
-uv run dbt run --project-dir analytics --select in_demand_skills
-
-# Inspect model results
-uv run dbt show --project-dir analytics --select in_demand_skills
-
-# Execute tests
-uv run dbt test --project-dir analytics
-
-# Build models and tests
-uv run dbt build --project-dir analytics
-```
+The current entry point is a minimal starting point for future Python functionality. The main analytics transformations are defined in the dbt project under `analytics/`.
 
 ## Roadmap
 
-Potential areas for future development include:
+Potential next steps for the project include:
 
-- [ ] Implement the Python pipeline entry point.
-- [ ] Finalize Databricks authentication configuration.
-- [ ] Implement and expand staging SQL models.
-- [ ] Develop reusable intermediate transformations.
-- [ ] Build analytical marts.
-- [ ] Add primary key and foreign key data tests.
-- [ ] Add source definitions and freshness checks.
-- [ ] Add automated CI/CD workflows.
-- [ ] Integrate pipeline orchestration and monitoring.
-- [ ] Generate and publish dbt documentation.
+- Extend staging, intermediate, and marts models.
+- Expand data quality tests and source definitions.
+- Add source freshness checks where relevant.
+- Improve model and column documentation.
+- Enhance pipeline monitoring and failure notifications.
+- Add automated CI/CD checks.
 
-## Useful Resources
+## Useful resources
 
-- [dbt Documentation](https://docs.getdbt.com/)
-- [Databricks Documentation](https://docs.databricks.com/)
-- [Databricks dbt Integration](https://docs.databricks.com/aws/en/partners/prep/dbt)
-- [uv Documentation](https://docs.astral.sh/uv/)
-- [dbt Databricks Adapter](https://github.com/databricks/dbt-databricks)
+- [dbt documentation](https://docs.getdbt.com/)
+- [dbt with Databricks](https://docs.getdbt.com/docs/core/connect-data-platform/databricks-setup)
+- [Databricks documentation](https://docs.databricks.com/)
+- [Databricks Workflows documentation](https://docs.databricks.com/aws/en/jobs/)
+- [uv documentation](https://docs.astral.sh/uv/)
 
 ## License
 
-No license has currently been specified for this repository.
+No license is currently specified in this repository.
